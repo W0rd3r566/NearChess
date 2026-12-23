@@ -54,9 +54,15 @@ internal suspend fun searchTraining(position:Position,level:BotLevel):BotSearchR
   val moves=p.legal()
   if(moves.isEmpty())return if(p.check())-100000-depth else 0
   if(p.insufficient() || p.half>=150)return 0
-  if(depth==0)return evaluate(p)
   var alpha=alphaIn
-  for(m in moves.sortedByDescending{value(p.board[it.to])*10-value(p.board[it.from])}){
+  if(depth<=0){
+   val stand=evaluate(p)
+   if(!level.positional)return stand
+   if(stand>=beta)return beta
+   alpha=maxOf(alpha,stand)
+  }
+  val tries=if(depth>0)moves else moves.filter{p.board[it.to]!='.' || it.promotion=='q'}
+  for(m in tries.sortedByDescending{value(p.board[it.to])*10-value(p.board[it.from])}){
    val score=-search(p.play(m),depth-1,-beta,-alpha)
    if(score>=beta)return beta
    alpha=maxOf(alpha,score)
@@ -70,7 +76,8 @@ internal suspend fun searchTraining(position:Position,level:BotLevel):BotSearchR
   val scored=mutableListOf<Pair<Move,Int>>()
   try {
    for(m in legal.sortedByDescending{if(it==best)100000 else value(position.board[it.to])}){
-    val v=-search(position.play(m),depth-1,-200000,200000)
+    val top=if(!level.positional || score==Int.MIN_VALUE)200000 else -score
+    val v=-search(position.play(m),depth-1,-200000,top)
     scored.add(m to v)
     if(v>score){score=v;candidate=m}
    }
@@ -78,8 +85,7 @@ internal suspend fun searchTraining(position:Position,level:BotLevel):BotSearchR
     val allowance=if(level==BotLevel.NOVICE)220 else 90
     val choices=scored.filter{it.second>=score-allowance}.sortedByDescending{it.second}
     if(choices.isNotEmpty()){
-     val seed=position.board.hashCode().toLong() and 0x7fffffff
-     candidate=choices[(seed%minOf(choices.size,if(level==BotLevel.NOVICE)5 else 3)).toInt()].first
+      candidate=choices[kotlin.random.Random.nextInt(minOf(choices.size,if(level==BotLevel.NOVICE)5 else 3))].first
     }
    }
    best=candidate;completed=depth

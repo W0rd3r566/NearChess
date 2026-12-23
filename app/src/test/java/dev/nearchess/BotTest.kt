@@ -12,4 +12,8 @@ class BotTest {
   for(level in BotLevel.entries)assertNull(searchTraining(p,level).move)
  }
  @Test fun configurationsDiffer(){assertEquals(8,BotLevel.entries.map{it.depth to it.budget}.distinct().size)}
+ @Test fun doesNotGiveQueenForPawn()=runBlocking {
+  val p=Position.fromFen("4k3/8/4p3/3p4/8/8/8/3QK3 w - - 0 1")
+  assertTrue(searchTraining(p,BotLevel.TACTICIAN).move?.uci()!="d1d5")
+ }
 }
