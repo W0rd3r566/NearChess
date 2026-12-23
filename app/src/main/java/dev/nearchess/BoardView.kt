@@ -2,6 +2,8 @@ package dev.nearchess
 
 import android.graphics.Paint
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
@@ -21,14 +23,12 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-data class BoardPalette(val name:String,val light:Long,val dark:Long)
-val boardPalettes=listOf(BoardPalette("Мята",0xFFE7E8D5,0xFF56877C),BoardPalette("Орех",0xFFF0D9B5,0xFFB58863),BoardPalette("Океан",0xFFE4EDF2,0xFF668FA8),BoardPalette("Сланец",0xFFE0E1E3,0xFF777F89),BoardPalette("Сирень",0xFFEDE3F2,0xFF9681AD))
-
 @Composable fun ChessBoard(position:Position,flipped:Boolean,enabled:Boolean,palette:BoardPalette,lastMove:Move?,onMove:(Move)->Unit) {
  val context=LocalContext.current
  val prefs=remember{context.getSharedPreferences("board",0)}
  var set by remember{mutableStateOf(prefs.getString("pieces","cburnett")?:"cburnett")}
  var animEnabled by remember{mutableStateOf(prefs.getBoolean("animations",true))}
+ var coords by remember{mutableStateOf(prefs.getBoolean("coords",true))}
  var settings by remember{mutableStateOf(false)}
  var width by remember{mutableStateOf(0)}
  var selected by remember(position,flipped,enabled){mutableStateOf<Int?>(null)}
@@ -90,7 +90,7 @@ val boardPalettes=listOf(BoardPalette("Мята",0xFFE7E8D5,0xFF56877C),BoardPal
     captured?.let{(sq,p)->val c=center(sq);val canvas=drawContext.canvas.nativeCanvas;val saved=canvas.saveLayerAlpha(c.x-cell/2,c.y-cell/2,c.x+cell/2,c.y+cell/2,((1-progress.value)*255).toInt());graphics?.draw(canvas,p,c.x,c.y,cell*.92f*(1-progress.value*.15f));canvas.restoreToCount(saved)}
     for(sq in 0..63)if(sq!=dragging && sq!=m?.to && sq!=rookTo)piece(sq,center(sq))
     if(m!=null){val from=center(m.from);val to=center(m.to);piece(m.to,from+(to-from)*progress.value);if(rookTo>=0){val rookFrom=if(m.to>m.from)m.from+3 else m.from-4;val a=center(rookFrom);val b=center(rookTo);piece(rookTo,a+(b-a)*progress.value)}}
-    for(sq in 0..63){val c=center(sq);val top=c-Offset(cell/2,cell/2);val row=if(flipped)sq/8 else 7-sq/8;val col=if(flipped)7-sq%8 else sq%8;paint.textSize=cell*.16f;paint.color=android.graphics.Color.rgb(36,54,47);if(col==0)drawContext.canvas.nativeCanvas.drawText("${sq/8+1}",top.x+cell*.09f,top.y+cell*.18f,paint);if(row==7)drawContext.canvas.nativeCanvas.drawText("${('A'.code+sq%8).toChar()}",top.x+cell*.89f,top.y+cell*.93f,paint)}
+    for(sq in 0..63){val c=center(sq);val top=c-Offset(cell/2,cell/2);val row=if(flipped)sq/8 else 7-sq/8;val col=if(flipped)7-sq%8 else sq%8;paint.textSize=cell*.16f;paint.color=(if((sq%8+sq/8)%2==0)palette.light else palette.dark).toInt();if(coords && col==0)drawContext.canvas.nativeCanvas.drawText("${sq/8+1}",top.x+cell*.09f,top.y+cell*.18f,paint);if(coords && row==7)drawContext.canvas.nativeCanvas.drawText("${('A'.code+sq%8).toChar()}",top.x+cell*.89f,top.y+cell*.93f,paint)}
     dragging?.let{drawCircle(Color.Black.copy(alpha=.16f),cell*.43f,finger+Offset(0f,cell*.06f));piece(it,finger,1.12f)}
    }
    BoardOutcome(position,flipped,animEnabled,viewerWhite,Modifier.matchParentSize())
@@ -99,8 +99,9 @@ val boardPalettes=listOf(BoardPalette("Мята",0xFFE7E8D5,0xFF56877C),BoardPal
   if(graphics==null && graphicsError.isEmpty())LinearProgressIndicator(Modifier.fillMaxWidth())
   if(graphicsError.isNotEmpty())Text(graphicsError,color=MaterialTheme.colorScheme.error)
  }
- if(settings)AlertDialog(onDismissRequest={settings=false},title={Text("Фигуры и движение")},text={Column{
-  listOf("cburnett","chessnut","spatial").forEach{s->TextButton(onClick={set=s;prefs.edit().putString("pieces",s).apply()}){Text((if(set==s)"✓ " else "")+s.replaceFirstChar{it.uppercase()})}}
+ if(settings)AlertDialog(onDismissRequest={settings=false},title={Text("Фигуры и движение")},text={Column(Modifier.verticalScroll(rememberScrollState())){
+  pieceSets.forEach{s->TextButton(onClick={set=s;prefs.edit().putString("pieces",s).apply()}){Text((if(set==s)"✓ " else "")+s.replaceFirstChar{it.uppercase()})}}
+  Row{Text("Координаты",Modifier.weight(1f));Switch(checked=coords,onCheckedChange={coords=it;prefs.edit().putBoolean("coords",it).apply()})}
   Row{Text("Анимации и эффекты",Modifier.weight(1f));Switch(checked=animEnabled,onCheckedChange={animEnabled=it;prefs.edit().putBoolean("animations",it).apply()})}
  }},confirmButton={TextButton(onClick={settings=false}){Text("Готово")}})
  if(promotion.isNotEmpty())PromotionChoice(promotion,position.white,set,onDismiss={promotion=emptyList()},onChoose={m->if(enabled && m in moves){promotion=emptyList();selected=null;currentMove(m)}})

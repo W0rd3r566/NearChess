@@ -1,5 +1,6 @@
 package dev.nearchess
 
+import androidx.compose.foundation.horizontalScroll
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -93,9 +94,9 @@ class LaunchActivity:ComponentActivity(){override fun onCreate(savedInstanceStat
    Text("${boardPalettes[palette].name} · ${set.replaceFirstChar{it.uppercase()}}",Modifier.padding(top=8.dp),style=MaterialTheme.typography.labelMedium,color=MaterialTheme.colorScheme.onSurfaceVariant)
   }}
   Text("Доска",style=MaterialTheme.typography.titleMedium)
-  Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(6.dp)){
+  Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(6.dp)){
    boardPalettes.forEachIndexed{i,p->
-    Column(Modifier.weight(1f),horizontalAlignment=Alignment.CenterHorizontally){
+    Column(Modifier.width(64.dp),horizontalAlignment=Alignment.CenterHorizontally){
      FilledTonalIconButton(onClick={palette=i;game.edit().putInt("theme",i).apply()},colors=IconButtonDefaults.filledTonalIconButtonColors(containerColor=if(palette==i)MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh),modifier=Modifier.size(48.dp)){
       Canvas(Modifier.size(28.dp)){val c=size.width/2;for(r in 0..1)for(col in 0..1)drawRect(if((r+col)%2==0)Color(p.light)else Color(p.dark),Offset(col*c,r*c),Size(c,c))}
      }
@@ -104,7 +105,7 @@ class LaunchActivity:ComponentActivity(){override fun onCreate(savedInstanceStat
    }
   }
   Text("Фигуры",style=MaterialTheme.typography.titleMedium)
-  listOf("cburnett","chessnut","spatial").forEach{s->
+  pieceSets.forEach{s->
    FilterChip(selected=set==s,onClick={set=s;board.edit().putString("pieces",s).apply()},label={Text(s.replaceFirstChar{it.uppercase()})},modifier=Modifier.fillMaxWidth())
   }
   HorizontalDivider();ThemeControls();HorizontalDivider()

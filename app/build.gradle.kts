@@ -21,7 +21,7 @@ val preparePieces by tasks.registering {
    connection.connectTimeout=30000; connection.readTimeout=30000
    connection.getInputStream().use { input -> file.outputStream().use {input.copyTo(it)} }
   }
-  for(set in listOf("cburnett","chessnut","spatial")) for(side in "wb") for(piece in "KQRBNP") {
+  for(set in listOf("cburnett","merida","chessnut","spatial","fantasy","celtic","rhosgfx","mpchess")) for(side in "wb") for(piece in "KQRBNP") {
    val path="piece/$set/$side$piece.svg"
    fetch(base+"public/"+path,path)
    require(root.resolve(path).readText().contains("<svg")) {"Invalid SVG: $path"}
