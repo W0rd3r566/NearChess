@@ -71,7 +71,7 @@ import androidx.compose.ui.unit.dp
    Text("Партия и оформление",style=MaterialTheme.typography.titleLarge)
    Text("Цвет доски",style=MaterialTheme.typography.labelMedium)
    boardPalettes.forEachIndexed{i,p->TextButton(onClick={theme=i;prefs.edit().putInt("theme",i).apply()}){Text((if(theme==i)"✓ " else "")+p.name)}}
-   HorizontalDivider();FeedbackControls();HorizontalDivider();menuContent()
+   HorizontalDivider();FeedbackControls();HorizontalDivider();GameReviewButton(history,notation);menuContent()
   }
  }
 }
