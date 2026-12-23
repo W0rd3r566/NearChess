@@ -64,6 +64,7 @@ class ProfileActivity:ComponentActivity(){override fun onCreate(savedInstanceSta
    if(bitmap!=null)TextButton(enabled=!busy,onClick={remove=true}){Text("Убрать фото")}
    OutlinedTextField(value=nickname,onValueChange={nickname=it.take(24)},label={Text("Никнейм")},singleLine=true,isError=nickname.isBlank(),supportingText={Text("${nickname.length}/24")},modifier=Modifier.fillMaxWidth())
    Button(enabled=nickname.isNotBlank() && !busy,onClick={prefs.edit().putString("nickname",nickname.trim()).apply();status="Профиль сохранён"}){Text("Сохранить")}
+   HorizontalDivider();AccountsSection{nickname=prefs.getString("nickname","Игрок")?:"Игрок";revision++}
    HorizontalDivider();Text("Реальные результаты",style=MaterialTheme.typography.titleMedium)
    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){Column{Text("${games.size}",style=MaterialTheme.typography.headlineMedium);Text("Партий")};Column{Text("${games.count{it.result=="1/2-1/2"}}",style=MaterialTheme.typography.headlineMedium);Text("Ничьих")}}
    if(games.isEmpty())Text("Заверши первую партию — здесь появится статистика.",color=MaterialTheme.colorScheme.onSurfaceVariant)
